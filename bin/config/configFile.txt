@@ -43,7 +43,7 @@ Unit Size=4
 /--Read pairs needed for a feature x unit to be tested and called in a condition of one sample (also the filter for the negative-control null). Default is 4--/
 Min Pairs Single=4
 
-/--Summed read pairs needed in a condition of two or more samples (not multiplied by the number of samples). Default is 6--/
+/--Summed read pairs needed in a condition of two or more samples (not multiplied by the number of samples). Default is 6; 5 is recommended for two replicates--/
 Min Pairs Pooled=6
 
 /--p value threshold (p_empirical) for a pooled call. Default is 0.01--/

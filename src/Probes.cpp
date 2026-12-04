@@ -30,6 +30,7 @@
 
 #include "Probes.h"
 #include "Global.h"
+#include "ParseCoordinate.h"
 #include <fstream>
 
 
@@ -98,11 +99,16 @@ void ProbeSet::GetProbeFeats(std::stringstream& line, CaptureProbes& t, std::str
     
     // gff3 field 4 start     
     getline(line,field,'\t');
-    t.start = std::stoi(field);
+    t.start = ParseCoordinate(field, "probe file, start of a probe on " + t.chr);
     
     // gff3 field 5 end     
     getline(line,end,'\t');
-    t.end = std::stoi(end);
+    t.end = ParseCoordinate(end, "probe file, end of a probe on " + t.chr);
+    if(t.end - t.start > 10000){
+        std::cerr << "##Warning## : probe " << t.chr << ":" << t.start << "-" << t.end << " is " << (t.end - t.start)
+                  << " bp long; check the probe file (a probe is usually 50-1000 bp)" << std::endl;
+        prLog << "##Warning## : probe " << t.chr << ":" << t.start << "-" << t.end << " is " << (t.end - t.start) << " bp long" << std::endl;
+    }
     
     if(SOterm.find("probe")==std::string::npos && SOterm.find("SO:0000051")==std::string::npos){
 		prLog<<"The probe with chr:"<<t.chr<<" Start:"<<t.start<< " End:"<<t.end<< " is not identified by SO term for 'probe'"<< std::endl; 

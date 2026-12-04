@@ -33,6 +33,7 @@
 #include <algorithm>
 #include <sstream>
 #include "NegativeProbeDesign.h"
+#include "ParseCoordinate.h"
 
 
 int NegativeProbeDesign::InitialiseDesign(ProbeFeatureClass& Features, std::string transcriptfile, std::string regRegionFile, bool ifRReg, int prlen, std::string bgwgsumbin, std::string mapfp, int maxDistToTss, PrDes::RENFileInfo& reInfo, int bufSize, std::string digestFile, int dfI, int dfReg, std::string extranscriptfile, int dfProm, int minDistToTss){
@@ -124,8 +125,8 @@ int NegativeProbeDesign::InitialiseDesign(ProbeFeatureClass& Features, std::stri
 		
 		genetemp gt;
 		gt.chr=chr;
-		gt.start=std::stoi(start);
-		gt.end=std::stoi(end);
+		gt.start=ParseCoordinate(start, "negative control design input file");
+		gt.end=ParseCoordinate(end, "negative control design input file");
 		auto it =genemap.find(genename);//chr+genename
 		
 		if (it!=genemap.end()){		
@@ -158,8 +159,8 @@ int NegativeProbeDesign::InitialiseDesign(ProbeFeatureClass& Features, std::stri
 				pos11=0; pos21=0;
 				pos12=exonStarts.find_first_of(','); pos22=exonEnds.find_first_of(',');    
 				
-				exS=std::stoi(exonStarts.substr(pos11, pos12)); //get first values
-				exE=std::stoi(exonEnds.substr(pos21, pos22));
+				exS=ParseCoordinate(exonStarts.substr(pos11, pos12), "transcript list exon coordinates"); //get first values
+				exE=ParseCoordinate(exonEnds.substr(pos21, pos22), "transcript list exon coordinates");
 				
 				//check prom tree for exons
 				ifProm = FindOverlaps(Features.promIntTree, chr, exS, exE);
@@ -238,9 +239,9 @@ int NegativeProbeDesign::InitialiseDesign(ProbeFeatureClass& Features, std::stri
 			std::stringstream bedline(lineReadin);
 			getline(bedline,chr,'\t');
 			getline(bedline,start,'\t');
-			istart=std::stoi(start);
+			istart=ParseCoordinate(start, "negative control design input file");
 			getline(bedline,end,'\t');
-			iend=std::stoi(end);
+			iend=ParseCoordinate(end, "negative control design input file");
 			
 			intId=chr+":"+start+"-"+end;
 		
@@ -272,9 +273,9 @@ int NegativeProbeDesign::InitialiseDesign(ProbeFeatureClass& Features, std::stri
 				std::stringstream bedline(lineReadin);
 				getline(bedline,chr,'\t');
 				getline(bedline,start,'\t');
-				istart=std::stoi(start);
+				istart=ParseCoordinate(start, "negative control design input file");
 				getline(bedline,end,'\t');
-				iend=std::stoi(end);
+				iend=ParseCoordinate(end, "negative control design input file");
 			
 				intId=chr+":"+start+"-"+end;
 			
@@ -315,8 +316,8 @@ void NegativeProbeDesign::ConstructPools(std::string digestFile, ProbeFeatureCla
 	while(fileReadin >> chr >> start >> end >> temp >> temp >> temp >> temp){
 		
 		 // Read the fragments lines
-		istart=std::stoi(start);
-		iend=std::stoi(end);
+		istart=ParseCoordinate(start, "negative control design input file");
+		iend=ParseCoordinate(end, "negative control design input file");
 		//Check if RE fragment overlaps with promoter regions
 		ifProm = FindOverlaps(Features.promIntTree, chr, istart, iend); // Check if overlaps with forbidden region - prom tree with intervals 50 kb both up/downstream of feature 
 		int transtart = istart-distforbidProm-MaxDistancetoTSS;
@@ -438,8 +439,8 @@ int NegativeProbeDesign::ConstructNegativeControlProbes(int nCtrls,std::string n
 				std::stringstream indLine ( lineReadin );
 				indLine>>chr>>length>>temp>>temp>>temp;
 				if(chr.length()<6){
-					totalChr.emplace(chr, std::stoi(length));
-					total=total + std::stoi(length);
+					totalChr.emplace(chr, ParseCoordinate(length, "chromosome length"));
+					total=total + ParseCoordinate(length, "chromosome length");
 				}		
 			}
 		}

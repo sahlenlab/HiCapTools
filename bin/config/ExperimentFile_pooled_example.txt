@@ -1,0 +1,64 @@
+/--EXAMPLE experiment file for configFile_pooled_example.txt: four pairtools files (two stages, two replicates each). The Experiment Name values are the names used on the Condition lines of the config file.--/
+/--Experiment BAM File Name Path takes a coordinate-sorted, indexed BAM file or a pairtools .pairs or .pairs.gz file.--/
+
+............................................................................................................................
+........................................Enter your Experiment details.......................................................
+............................................................................................................................
+
+/--The file path to Feature Probe file in gff3 fromat. Required field--/
+Feature Probe File=/path/to/FeatureProbeFile.gff3
+
+/--The file path to Negative Control Probe file in gff3 fromat. Required if Calculate p_values is Yes. Leave empty otherwise--/
+Negative control Probe File=/path/to/NegativeControlProbeFile.gff3
+
+/--The file path to Digested Genome File Name in txt format--/
+Digested Genome File=/path/to/DigestedGenomeFileName.txt
+
+/--The cut site motif of the restiction enzyme used to digest the genome in the following format with the cut site indicated by a '^'. X^XXX,EnzymeName. Eg. ^GATC,MboI ; A^AGCTT,HindIII. --/
+/--Required field if Digested Genome File field is left empty--/
+RE cut site motif=^GATC,MboI
+
+/--The genome assembly build version in the format 'buildVersion,source'. Eg. hg19,UCSC --/
+/--Required field if Digested Genome File field is left empty--/
+Genome assembly=hg19,UCSC
+
+/--The path to the fasta file containing the genomic sequence--/
+/--Required field if Digested Genome File field is left empty--/
+Fasta File=
+
+/--The file path to Transcript List File in given format. Either Transcript List file or SNV List file is required. Both can be used together--/
+Transcript List File=/path/to/TranscriptListFile.txt
+
+/--The file path to the SNV List File in BED format. Either Transcript List file or SNV List file is required. Both can be used together--/
+SNV List File=/path/to/SNVListFile.bed
+
+/--The file path to the Negative Control Region File in BED format from PrDe ProbeDesigner. Required if Calculate p_values is Yes--/
+Negative control region File=/path/to/NegativeControlRegionFile.bed
+
+/--The target tags in the Attribute field with which Probes are annotated in the Probe files. If more than one target term is associated, put on same line separated by commas --/
+Promoters=promoter
+SNVs=SNV
+Negative controls=neg_ctrl
+Other=other
+
+/--The experiment details. Enter the experiment details below. Enter integer for number of experiments--/
+Number of Experiments=4
+
+/--Experiment Detail fields. --/
+/--Copy, Paste and fill the below 3 fields as many times as there are number of experiments. --/
+
+Experiment BAM File Name Path=/path/to/iPSC_rep1.nodups.pairs.gz
+Experiment Name=iPSC.rep1
+Probe Design Name=DesignNameFromProbeDesigner
+
+Experiment BAM File Name Path=/path/to/iPSC_rep2.nodups.pairs.gz
+Experiment Name=iPSC.rep2
+Probe Design Name=DesignNameFromProbeDesigner
+
+Experiment BAM File Name Path=/path/to/NSC_rep1.nodups.pairs.gz
+Experiment Name=NSC.rep1
+Probe Design Name=DesignNameFromProbeDesigner
+
+Experiment BAM File Name Path=/path/to/NSC_rep2.nodups.pairs.gz
+Experiment Name=NSC.rep2
+Probe Design Name=DesignNameFromProbeDesigner

@@ -1,0 +1,80 @@
+/--EXAMPLE configuration for pooled calling. Two cell stages (iPSC and NSC) with two replicates each, called both pooled per stage and per single replicate in one run.--/
+/--Copy this file and ExperimentFile_pooled_example.txt, fill in your own paths and experiment names, and run for example: ./bin/HiCapTools ProximityDetector -m PrintProximities -p NonNeg -c chrAll -config config/configFile_pooled_example.txt--/
+/--Settings that differ from the default template: Calculate p_values (Yes), Pooled Calling (Yes), Min Pairs Pooled (5, recommended for two replicates), Generate Integrated Interactions (Yes) and the Condition lines at the end. See the Pooled calling section of the README.--/
+
+/--The name of the file which contains the experiment details. Enter the experiment details in the predefined fields of this file. Change only if Experiment file is moved to another location--/
+Experiment File Name Path=config/ExperimentFile_pooled_example.txt
+
+/--The minimum number of supporting pairs to call interactions. Enter in format N where N is an integer. Default value is 2--/
+Minimum Number of Supporting Pairs=2
+
+/--The Minimum Junction Distance to call an interaction.Enter in format N where N is an integer. Default value is 1000--/
+Minimum Junction Distance=1000
+
+/--The Padding around the sequence capture probe. Enter an integer. Default value is 500--/
+Padding=500
+
+/--The Read Length. Enter in format N where N is an integer. The default value is 80--/
+Read Length=80
+
+/--A file name to which you want the results to be written. Enter in format 'FileName.' --/
+Base File Name=PooledExample
+
+/--To calculate p values based on interaction profile of negative control probes. Enter in format Yes or No. Negative control probe and region files must be entered if Calculate p_values is Yes--/
+Calculate p_values=Yes
+
+/--The distance bin size for averaging probe-distal proximities of negative probes. The default value is 1000 base pairs--/
+Bin Size for Probe-Distal=1000
+
+/--The window size for Probe-Distal interactions over which the rolling mean and standard deviation is calculated for smoothing. Enter in format N where N is an integer. Default is 101--/
+Window Size for Probe-Distal=101
+
+/--The distance bin size for averaging probe-probe proximities of negative probes. The default value is 20000 base pairs--/
+Bin Size for Probe-Probe=20000
+
+/--The window size for Probe-Probe interactions over which the rolling mean and standard deviation is calculated for smoothing. Enter in format N where N is an integer. Default is 3--/
+Window Size for Probe-Probe=3
+
+/--Optional BED file of regions to exclude. An interaction is left out of the proximity outputs when either anchor overlaps a region in this file. Leave empty for no filtering--/
+Blacklist File=
+
+/--Also write a file combining probe-distal and probe-probe interactions (AllInteractions). Enter Yes or No. Default is No--/
+Generate Integrated Interactions=Yes
+
+/--How p values are computed against the negative control probes. Normal: 1 - Phi((count - NC mean) / NC SD) (original). EmpiricalNC: share of negative-control contacts at the same distance (pooled over the smoothing window) with at least this count. Default is Normal--/
+PValueMethod=Normal
+
+/--Pooled probe-distal calling (other end pooled into units of Unit Size fragments; experiments pooled per Condition; empirical NC p value). Needs p value calculation switched on. Default is No--/
+Pooled Calling=Yes
+
+/--Restriction fragments per other-end unit for pooled calling. Default is 4--/
+Unit Size=4
+
+/--Read pairs needed for a feature x unit to be tested and called in a condition of one sample (also the filter for the negative-control null). Default is 4--/
+Min Pairs Single=4
+
+/--Summed read pairs needed in a condition of two or more samples (not multiplied by the number of samples). Default is 6; 5 is recommended for two replicates--/
+Min Pairs Pooled=5
+
+/--p value threshold (p_empirical) for a pooled call. Default is 0.01--/
+Pooled p threshold=0.01
+
+/--Background for pooled calling: Promoter (unit counts of promoter features) or NC. Default is Promoter--/
+Pooled Background=Promoter
+
+/--Largest feature-unit distance tested in pooled calling. Default is 2000000--/
+Max Pooled Distance=2000000
+
+/--Null of the pooled score: Distance (negative-control tests at the same distance) or Global (all negative-control tests at 10 kb or more) or Both (p_empirical from Distance plus p_global). Default is Distance--/
+Pooled Null=Distance
+
+/--Fewest negative-control tests behind a pooled empirical p value; the window is widened towards longer distances until reached. Default is 1000--/
+Min NC Null Size=1000
+
+/--Conditions for pooled calling, one line each, as Condition, then the equals sign, then name:experiment1,experiment2 (experiment names as in the experiment file), optionally followed by a colon and that condition's own read-pair threshold. Without Condition lines each experiment is called on its own (single sample)--/
+Condition=iPSC:iPSC.rep1,iPSC.rep2
+Condition=NSC:NSC.rep1,NSC.rep2
+Condition=iPSC.rep1:iPSC.rep1
+Condition=iPSC.rep2:iPSC.rep2
+Condition=NSC.rep1:NSC.rep1
+Condition=NSC.rep2:NSC.rep2

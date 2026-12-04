@@ -30,3 +30,35 @@ Bin Size for Probe-Probe=20000
 
 /--The window size for Probe-Probe interactions over which the rolling mean and standard deviation is calculated for smoothing. Enter in format N where N is an integer. Default is 3--/
 Window Size for Probe-Probe=3
+
+/--How p values are computed against the negative control probes. Normal: 1 - Phi((count - NC mean) / NC SD) (original). EmpiricalNC: share of negative-control contacts at the same distance (pooled over the smoothing window) with at least this count. Default is Normal--/
+PValueMethod=Normal
+
+/--Pooled probe-distal calling (other end pooled into units of Unit Size fragments; experiments pooled per Condition; empirical NC p value). Needs p value calculation switched on. Default is No--/
+Pooled Calling=No
+
+/--Restriction fragments per other-end unit for pooled calling. Default is 4--/
+Unit Size=4
+
+/--Read pairs needed for a feature x unit to be tested and called in a condition of one sample (also the filter for the negative-control null). Default is 4--/
+Min Pairs Single=4
+
+/--Summed read pairs needed in a condition of two or more samples (not multiplied by the number of samples). Default is 6; 5 is recommended for two replicates--/
+Min Pairs Pooled=6
+
+/--p value threshold (p_empirical) for a pooled call. Default is 0.01--/
+Pooled p threshold=0.01
+
+/--Background for pooled calling: Promoter (unit counts of promoter features) or NC. Default is Promoter--/
+Pooled Background=Promoter
+
+/--Largest feature-unit distance tested in pooled calling. Default is 2000000--/
+Max Pooled Distance=2000000
+
+/--Null of the pooled score: Distance (negative-control tests at the same distance) or Global (all negative-control tests at 10 kb or more) or Both (p_empirical from Distance plus p_global). Default is Distance--/
+Pooled Null=Distance
+
+/--Fewest negative-control tests behind a pooled empirical p value; the window is widened towards longer distances until reached. Default is 1000--/
+Min NC Null Size=1000
+
+/--Conditions for pooled calling, one line each, as Condition, then the equals sign, then name:experiment1,experiment2 (experiment names as in the experiment file), optionally followed by a colon and that condition's own read-pair threshold. Without Condition lines each experiment is called on its own (single sample)--/

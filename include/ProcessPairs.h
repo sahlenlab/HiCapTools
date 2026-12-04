@@ -45,6 +45,9 @@ public:
   
     void ProcessSortedBAMFile(ProbeSet&, RESitesClass&, ProximityClass&, std::string, int, std::string, std::string, std::string, FeatureClass&);
     void ProcessSortedBamFile_NegCtrls(ProbeSet&, RESitesClass&, ProximityClass&, std::string, int, std::string, std::string, FeatureClass&);    
+    // Input from a pairtools .pairs / .pairs.gz file instead of a BAM (chosen automatically from the file name)
+    static bool IsPairsFile(const std::string&);
+    void ProcessPairsFile(ProbeSet&, RESitesClass&, ProximityClass&, std::string, int, std::string, std::string, std::string, FeatureClass&, bool);
     
     ProcessBAM(OutStream& blog) : bLog (blog) {}
     

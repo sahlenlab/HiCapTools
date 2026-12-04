@@ -44,7 +44,7 @@ public:
 	void PrintIntegratedInteractions(std::string, int, std::vector < std::string >&, std::string, PrDes::RENFileInfo&);
 	void PrintIntegratedInteractions_NegCtrls(std::string, int, std::vector < std::string >&, PrDes::RENFileInfo&);
 
-	DetectInteractions(OutStream& flog, int minNSuppPair, bool p_val, int minJDist, std::string blacklistFile = "") : fLog (flog), MinNumberofSupportingPairs (minNSuppPair), CALCULATE_P_VALUES(p_val), MinimumJunctionDistance (minJDist) { LoadBlacklist(blacklistFile); }
+	DetectInteractions(OutStream& flog, int minNSuppPair, bool p_val, int minJDist, std::string blacklistFile = "", std::string pvalMethod = "Normal") : fLog (flog), MinNumberofSupportingPairs (minNSuppPair), CALCULATE_P_VALUES(p_val), MinimumJunctionDistance (minJDist), PValueMethod (pvalMethod) { LoadBlacklist(blacklistFile); }
 
 private:
 	typedef struct{
@@ -55,6 +55,7 @@ private:
 	int MinNumberofSupportingPairs;
 	bool CALCULATE_P_VALUES;
 	int MinimumJunctionDistance;
+	std::string PValueMethod; // "Normal" (original) or "EmpiricalNC"
 	std::map<std::string, std::vector<BlacklistRegion> > BlacklistRegions;
 	OutStream& fLog;
 	

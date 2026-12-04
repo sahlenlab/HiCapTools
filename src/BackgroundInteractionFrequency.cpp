@@ -36,6 +36,7 @@ using namespace boost::accumulators;
 #include "BackgroundInteractionFrequency.h"
 #include "Global.h"
 #include "linear.h"
+#include "EmpiricalPval.h"
 #include <fstream>
 #include <cmath>
 
@@ -65,6 +66,7 @@ void DetermineBackgroundLevels::CalculateMeanandStdRegress(std::string eName, in
 				int bin = abs(distance) / binsize;
 
 				if(iter->second.paircount[ExperimentNo] > 0){
+					bglevelsloc.hist[bin][iter->second.paircount[ExperimentNo]] += 1; // EmpiricalNC
            
 					if(bglevelsloc.mean.find(bin) == bglevelsloc.mean.end())
 						bglevelsloc.mean[bin] = iter->second.paircount[ExperimentNo];
@@ -92,6 +94,7 @@ void DetermineBackgroundLevels::CalculateMeanandStdRegress(std::string eName, in
             
 					int bin = abs(distance) / binsize; 
 					if((*iter).signal[ExperimentNo] > 0){
+						bglevelsloc.hist[bin][(int)(*iter).signal[ExperimentNo]] += 1; // EmpiricalNC
 						if(bglevelsloc.mean.find(bin) == bglevelsloc.mean.end())
 							bglevelsloc.mean[bin] = (*iter).signal[ExperimentNo];
 						else
@@ -222,6 +225,7 @@ void DetermineBackgroundLevels::CalculateMeanandStdRegress(std::string eName, in
 			}
 		}
 	}
+    EmpNC::BuildTails(bglevelsloc.hist, bglevelsloc.tail, binsize, WindowSizeloc); // EmpiricalNC tail table (cheap; built always)
 }
 
 void DetermineBackgroundLevels::PrintBackgroundFrequency(int bSize, int bSizePP, PrDes::RENFileInfo& reInfo){
@@ -248,6 +252,17 @@ void DetermineBackgroundLevels::PrintBackgroundFrequency(int bSize, int bSizePP,
     
 	for (auto it = bglevels.smoothed.begin(); it != bglevels.smoothed.end(); ++it){
         outfPE << (it->first) << '\t'<< (it->first)*bSize << '\t' << bglevels.mean[it->first] << '\t' << bglevels.stdev[it->first] << '\t' << bglevels.samplesize[it->first] << '\t' << it->second << '\t' << bglevels.smoothed_stdev[it->first] << std::endl;	
+	}
+	
+	// EmpiricalNC: pooled NC count distribution per bin (used when PValueMethod = EmpiricalNC)
+	std::string FileNameEmp(expName);
+	FileNameEmp.append("."); FileNameEmp.append(reInfo.genomeAssembly.substr(0, reInfo.genomeAssembly.find_first_of(',')));
+	FileNameEmp.append(".Probe_Distal.EmpiricalNC."); FileNameEmp.append(reInfo.currTime); FileNameEmp.append(".txt");
+	std::ofstream outfEmp(FileNameEmp.c_str());
+	outfEmp << "Distance Bin" << '\t' << "Interaction Distance" << '\t' << "Pooled NC entries" << '\t' << "P(count>=2)" << '\t' << "P(count>=3)" << '\t' << "P(count>=6)" << '\t' << "P(count>=11)" << std::endl;
+	for (auto it = bglevels.tail.begin(); it != bglevels.tail.end(); ++it){
+		double n = it->second[0] + 1.0;
+		outfEmp << it->first << '\t' << (it->first)*bSize << '\t' << it->second[0] << '\t' << (it->second[2] + 1.0) / n << '\t' << (it->second[3] + 1.0) / n << '\t' << (it->second[6] + 1.0) / n << '\t' << (it->second[11] + 1.0) / n << std::endl;
 	}
 	
 	outfPP << "Distance Bin" << '\t' << "Interaction Distance" << '\t' << "Mean " << '\t' << "Stdev" << '\t' << "Sample Size" << '\t' << "Mean (Smoothed)" << '\t' << "StDev (Smoothed)" <<  std::endl;

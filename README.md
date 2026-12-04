@@ -11,6 +11,13 @@ sequences of interest. `ProximityDetector` takes mapped and processed
 targeted Hi-C data and detects proximities between probes and rest of
 the genome.
 
+### What's new in v1.4.0
+
+- **Pooled calling** (`Pooled Calling = Yes`): calls promoter–distal interactions per *condition*, either replicates pooled together or a single sample on its own, with p values taken directly from the negative-control probes. See [Pooled calling](#pooled-calling).
+- **Empirical negative-control p values** for the standard probe-distal output (`PValueMethod = EmpiricalNC`). The original normal approximation is kept as the default.
+- **pairtools input**: `ProximityDetector` reads `.pairs` / `.pairs.gz` files as well as BAM files.
+- **`scripts/merge_pooled.py`** combines per-chromosome runs into one genome-wide result.
+
 ## Citing HiCapTools
 
  Please cite the following paper if you use HiCapTools in a publication!
@@ -49,6 +56,7 @@ Table of Contents
             * [Required Inputs](#required-inputs-1)
                * [I. configFile.txt](#i-configfiletxt)
                * [II. ExperimentFile.txt](#ii-experimentfiletxt)
+            * [Pooled calling](#pooled-calling)
        * [File Formats](#file-formats)
             * [Input Files](#input-files)
                * [Transcript Files](#transcript-files)
@@ -272,7 +280,29 @@ To run the HiCapTools `ProximityDetector`, the ’configFile.txt’ file and the
 
 - Window Size for Probe-Probe *(INTEGER: REQUIRED)* :   The window size for probe-probe proximity bins over which the rolling mean and standard deviation are calculated for smoothing. The default value is 3 bins, used if the field is left empty.
 
+- PValueMethod *(STRING: OPTIONAL)* :   How p values are computed from the negative control (NC) probes. `Normal` (default, original behaviour): p = 1 - Φ((count − NC mean) / NC SD) for the distance bin. `EmpiricalNC`: p = (number of NC contacts at that distance with at least this count + 1) / (number of NC contacts at that distance + 1), using the non-zero NC counts of the same experiment pooled over the same window used for smoothing (bins below 25 kb: the bin itself; beyond: ± Window Size / 2 bins). NC counts are skewed and discrete, so the normal approximation is anti-conservative (for NC probes themselves, p < 0.001 is reached 5-23× more often than 0.1 %); the empirical p value keeps the negative-control logic (correct only for the number of samples) with a correctly calibrated tail. A file `<experiment>.<assembly>.Probe_Distal.EmpiricalNC.<time>.txt` reports the pooled NC distribution per bin.
+
 - Blacklist File *(STRING: OPTIONAL)* :   Path to a tab-delimited BED file of regions to exclude. An interaction is omitted from the proximity outputs when either reported anchor overlaps a blacklist interval. Leave this field empty to disable filtering.
+
+- Pooled Calling *(STRING: OPTIONAL)* :   Set to `Yes` to add pooled probe-distal calling (needs `Calculate p_values = Yes`; ignored with `-p Neg`). Default `No`. How it works, an example and the outputs are described under [Pooled calling](#pooled-calling); the settings below only apply when it is switched on.
+
+- Condition *(STRING: OPTIONAL, repeatable)* :   One line per condition: `Condition=name:exp1,exp2` pools the named experiments (names as in ExperimentFile.txt), and `Condition=name:exp1,exp2:N` also gives that condition its own read-pair threshold N. Without Condition lines each experiment is called on its own. An experiment can be in several conditions, so pooled and single-sample calls come out of one run.
+
+- Unit Size *(INTEGER: OPTIONAL)* :   Restriction fragments per other-end unit. Default 4.
+
+- Min Pairs Single *(INTEGER: OPTIONAL)* :   Read pairs a promoter × unit needs to be tested in a single-sample condition. The same threshold decides which negative-control units enter the null. Default 4.
+
+- Min Pairs Pooled *(INTEGER: OPTIONAL)* :   Read pairs, summed over the samples, needed in a condition of two or more samples. It is not multiplied by the number of samples. Default 6; 5 is recommended for two replicates (see [Choosing the read-pair thresholds](#choosing-the-read-pair-thresholds)). The older key `Min Pooled Pairs` still works and sets both thresholds to one value.
+
+- Pooled p threshold *(FLOAT: OPTIONAL)* :   p_empirical at or below which a tested row is called. Default 0.01.
+
+- Pooled Background *(STRING: OPTIONAL)* :   `Promoter` (default) or `NC`: which probes' unit counts form each experiment's background.
+
+- Pooled Null *(STRING: OPTIONAL)* :   `Distance` (default): negative-control null per distance bin, giving the same false-positive rate at every distance. `Global`: one null from all negative-control tests at 10 kb or more, which gives more long-range calls but more false positives there. `Both`: writes both p values; calls use the Distance one.
+
+- Max Pooled Distance *(INTEGER: OPTIONAL)* :   Largest promoter–unit distance tested. Default 2000000.
+
+- Min NC Null Size *(INTEGER: OPTIONAL)* :   Fewest negative-control tests behind an empirical p value. Where fewer are available at long range, the window is widened towards longer distances only. Default 1000.
 
 - Generate Integrated Interactions *(STRING: OPTIONAL)* :   Set to `Yes` to produce an additional file combining probe-distal and probe-probe interactions. The default is `No` when the field is absent or empty.
 
@@ -306,15 +336,84 @@ To run the HiCapTools `ProximityDetector`, the ’configFile.txt’ file and the
 
     -   Other=other
 
-- Number of Experiments *(INTEGER: REQUIRED)* :   The number of experiments(BAM files) from which proximities must be called.
+- Number of Experiments *(INTEGER: REQUIRED)* :   The number of experiments (BAM or pairs files) from which proximities must be called.
 
 - Experiment details fields :   The three experiment details fields must be copied, pasted and populated with values as many times as the Number of Experiments.
 
-    - Experiment BAM File Name Path *(STRING: REQUIRED)* :   The path to the BAM file containing reads from the HiCap experiment.
+    - Experiment BAM File Name Path *(STRING: REQUIRED)* :   The path to the reads from the HiCap experiment: a coordinate-sorted, indexed BAM file, or a pairtools `.pairs` / `.pairs.gz` file (chosen from the file name). With pairs input, read positions come from the 5' ends in the pairs file, and rescued pairs (UR/RU) are counted at the positions pairtools chose, so counts can differ slightly from the same data given as BAM.
 
     - Experiment Name *(STRING: REQUIRED)*  :   The name of the experiment.
 
     - Probe Design Name *(STRING: REQUIRED)* :   The value of the tag ‘design’ in the Attributes field in the Probe file used in the experiment. This is the name of the probe design and can be relevant when multiple probe designs are contained within one probe file.
+
+### Pooled calling
+
+Pooled calling is an additional probe-distal caller in `ProximityDetector`. It is made for two common situations: replicates that are each too shallow to call interactions on their own, and samples with no replicates at all (for example clinical samples). It calls interactions per *condition*, which is either a group of experiments pooled together or a single experiment, and it takes its p values directly from the negative-control (NC) probes, so they stay calibrated without distributional assumptions. Switch it on with `Pooled Calling = Yes` and `Calculate p_values = Yes`; the standard outputs are still written.
+
+#### How it works
+
+1. **Units.** The promoter end is the padded probe window, as in standard calling. At the other end, restriction fragments are grouped into units of `Unit Size` consecutive fragments (default 4), counted from the chromosome start, as in the CHiCAGO 4-fragment map. Each promoter × unit pair with reads is a test. The unit containing the probe, units closer than `Minimum Junction Distance` or further than `Max Pooled Distance`, and blacklisted units are skipped.
+2. **Per-sample score.** For each experiment, a background is built from the non-zero unit counts of all promoter probes per distance bin, using the same bin size, variance formula and smoothing window as the standard probe-distal background. Each test gets z = (count − mean) / SD.
+3. **Combining samples.** The z values of the experiments in a condition are combined with Stouffer's method, S = Σz / √n. For a single-sample condition S is simply z.
+4. **Which rows are tested.** A promoter × unit is tested in a condition only if its read pairs (summed over the condition's experiments) reach that condition's threshold: `Min Pairs Single`, `Min Pairs Pooled`, or the number on its `Condition` line.
+5. **Empirical p value.** The NC probes are scored in exactly the same way and filtered with the same threshold, so tests and null always share one filter. p_empirical = (NC tests at that distance with score ≥ S, + 1) / (NC tests at that distance, + 1), pooled over the smoothing window. Only the number of samples or conditions needs to be corrected for.
+6. **Calls.** A tested row is called in a condition when p_empirical ≤ `Pooled p threshold` (default 0.01). p values are written for every tested row, so stricter cut-offs can be applied afterwards.
+
+#### Example
+
+Two cell stages with two replicates each, called both pooled per stage and per single replicate. In `configFile.txt`:
+
+```
+Calculate p_values=Yes
+Pooled Calling=Yes
+Unit Size=4
+Min Pairs Single=4
+Min Pairs Pooled=5
+Pooled p threshold=0.01
+Pooled Null=Distance
+Condition=iPSC:iPSC.rep1,iPSC.rep2
+Condition=NSC:NSC.rep1,NSC.rep2
+Condition=iPSC.rep1:iPSC.rep1
+Condition=iPSC.rep2:iPSC.rep2
+Condition=NSC.rep1:NSC.rep1
+Condition=NSC.rep2:NSC.rep2
+```
+
+The names after the colon must match the Experiment Name fields in `ExperimentFile.txt`. Then run all chromosomes at once:
+
+```bash
+./bin/HiCapTools ProximityDetector -m PrintProximities -p NonNeg -c chrAll -config configFile.txt
+```
+
+#### Running per chromosome on a cluster
+
+For large data sets, run one job per chromosome, each with all samples (so every contact seen in any sample is reported for all samples):
+
+```bash
+./bin/HiCapTools ProximityDetector -m PrintProximities -p NonNeg -c chr1 -config configFile.txt
+```
+
+Each per-chromosome job builds its background from the promoters of that chromosome only, so its Pooled files are provisional. When all jobs have finished, merge them:
+
+```bash
+python3 scripts/merge_pooled.py -config configFile.txt -o <output prefix> <folder with the per-chromosome outputs>
+```
+
+This re-scores every chromosome against the genome-wide background (giving the same result as a `-c chrAll` run) and also concatenates the standard Probe_Distal, Probe_Probe and AllInteractions files into genome-wide files, in digest-file order. Add `--pooled-only` to skip the standard files. The script needs Python 3 with numpy and pandas.
+
+The read-pair thresholds are read again from the config given to `merge_pooled.py`. A useful pattern is to run the chromosome jobs with low thresholds (e.g. `Min Pairs Single=2`, `Min Pairs Pooled=2`) and set the final thresholds only in the config passed to the merge. Different thresholds can then be compared without re-running the chromosome jobs.
+
+#### Choosing the read-pair thresholds
+
+- **Single samples:** `Min Pairs Single=4` (default).
+- **Two replicates:** `Min Pairs Pooled=5`. On the FANTOM6 HiCap data, 5 gave 22 % more fine-mapped eQTL–gene contacts than 6 at the same eQTL selectivity, with calibrated p values. The default is 6, the safer choice when the number of replicates per condition varies.
+- **More replicates:** the threshold is a sum and is not scaled by the number of samples, so raise it for larger conditions, e.g. `Condition=name:exp1,exp2,exp3,exp4:8`.
+
+#### Reading the results
+
+Use the Summary file to judge a threshold. For each condition, distance band (all, 10–50 kb, 50–250 kb, 250 kb–2 Mb) and p value (0.05 to 0.0001), it gives the number of tests and calls for promoters and NC probes, and an NC-based estimated FDR, (NC calls / NC tests) × promoter tests / promoter calls. On the FANTOM6 data at p ≤ 0.01, the estimated FDR was about 5–7 % overall, and up to about 10 % at 250 kb–2 Mb for single samples. At p ≤ 0.001 it was about 1 % or lower in every band.
+
+To check a run independently, set `HICAPTOOLS_POOLED_DUMP=<file>` to write every test (NC included) and compare it with `test/verify_pooled.py`, a separate re-implementation in Python.
 
 ### File Formats
 
@@ -396,7 +495,7 @@ The Negative control region File outputted by the `ProbeDesigner`, and required 
 
 ##### Experiment File
 
-This file is required as input for the `ProximityDetector`. This should be in the BAM format.
+This file is required as input for the `ProximityDetector`. It should be a coordinate-sorted, indexed BAM file or a pairtools `.pairs` / `.pairs.gz` file.
 
 
 #### Output Files
@@ -431,6 +530,14 @@ This file is required as input for the `ProximityDetector`. This should be in th
     1. Probe region 1: Target feature, location in chromosome, type of probe
     2. Probe region 2: Target feature, location in chromosome, type of probe
     3. Proximity : Distance between interacting fragments, and Supporting pairs, p-value and strand combination\* from each input experiment file.
+* Pooled calling files (when `Pooled Calling = Yes`; see [Pooled calling](#pooled-calling)) :
+    1. `BaseFileName.AssemblyVer.chrN.Proximities.Probe_Distal.Pooled.date.txt` : every tested promoter × unit row, with the read pairs of each experiment and, per condition, `<condition>_SumPairs`, `_Score`, `_p_empirical` (plus `_p_global` with `Pooled Null = Both`) and `_Call` (1 = called).
+    2. `BaseFileName.AssemblyVer.chrN.AllInteractions.Pooled.date.txt` : the same columns, only rows called in at least one condition. This is the usual file to start from.
+    3. `...Proximities.Probe_Distal.Pooled.Summary.date.txt` : tests, calls, NC calls and NC-based estimated FDR per condition, distance band and p value threshold.
+    4. `...Pooled.BackgroundSums.date.txt` and `...Pooled.NC.date.txt` : background and negative-control tables used by `scripts/merge_pooled.py` to merge per-chromosome runs.
+
+    After `merge_pooled.py`, the genome-wide files are named `<output prefix>.Proximities.Probe_Distal.Pooled.txt`, `<output prefix>.AllInteractions.Pooled.txt` and `<output prefix>.Proximities.Probe_Distal.Pooled.Summary.txt`. Use these, not the per-chromosome Pooled files.
+* EmpiricalNC files (when `PValueMethod = EmpiricalNC`) : `<experiment>.<assembly>.Probe_Distal.EmpiricalNC.date.txt` reports the pooled negative-control count distribution per distance bin.
 * AllInteractions files : When `Generate Integrated Interactions = Yes`, these files combine probe-distal and probe-probe rows in one table. Distal interacting intervals separated by at most 150 bases receive the same `MergedInteractorID`; the interactions are not collapsed, so every original row and its supporting-pair and p-value columns remain present. A separate `AllInteractions.NegCtrls` file is produced when negative-control proximity outputs are requested.
    
    \* The strand combination (or orientation) gives the read orientations of the read pairs, that is, if the reads are on the forward or reverse strands. This means that there will be four possible combinations - forward-forward, forward-reverse, reverse-forward and reverse-reverse depending on the orientation of the first and second read pairs respectively. The ProximityDetector output files report the strand combination in the format a_b_c_d, where a gives the number of forward-forward read pair combinations,  b gives the number of forward-reverse, c the reverse-forward and d the reverse-reverse. The sum of a, b, c and d is equal to the total number of supporting pairs, which is also reported separately. The strand combination information may reveal information on how constrained the chromosome conformation is at that location.

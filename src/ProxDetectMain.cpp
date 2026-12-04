@@ -42,6 +42,8 @@
 #include "OutStream.h"
 #include "HiCapTools.h"
 #include "CallHiCUP.h"
+#include "PooledInteractions.h"
+#include <sstream>
 
 
 unsigned int totalNumberofPairs=0;
@@ -65,6 +67,9 @@ int HiCapTools::ProxDetectMain(std::string whichchr, std::string statsOption, st
 	};
 	int NOFEXPERIMENTS; // Number of Experiments
 	int padding = 500; //For Sequence Capture Probes
+	bool PooledCalling = false; // W123 pooled probe-distal calling (PooledInteractions.h)
+	PooledParams pooledP;
+	std::string PValueMethod = "Normal"; // "Normal" (1 - Phi(z), original) or "EmpiricalNC" (share of NC contacts at that distance with >= count)
 	std::string DigestedGenomeFileName;
 	std::string TranscriptListFileName;
 	std::string SNPFile;
@@ -151,6 +156,89 @@ int HiCapTools::ProxDetectMain(std::string whichchr, std::string statsOption, st
 						padding=std::stoi(line.substr(line.find('=')+1));
 					else
 						log<<"##Warning## : Padding is empty. Set to default : "<< padding<<std::endl;
+				}
+				if(line.substr(0, line.find('=')).find("PValueMethod")!=std::string::npos){
+					std::string s=line.substr(line.find('=')+1);
+					s.erase(std::remove_if(begin(s), end(s), [l](char ch) { return std::isspace(ch, l); }), end(s));
+					if(s.empty())
+						log<<"##Warning## : PValueMethod is empty. Set to default : "<< PValueMethod <<std::endl;
+					else if(s=="Normal" || s=="EmpiricalNC")
+						PValueMethod=s;
+					else{
+						log<<"!!Error!! : PValueMethod must be Normal or EmpiricalNC (given: "<< s <<")"<<std::endl;
+						emptyErrFlag = true;
+					}
+				}
+				if(line.substr(0, line.find('=')).find("Pooled Calling")!=std::string::npos){
+					std::string s=line.substr(line.find('=')+1);
+					s.erase(std::remove_if(begin(s), end(s), [l](char ch) { return std::isspace(ch, l); }), end(s));
+					PooledCalling = (s=="Yes" || s=="yes" || s=="Y" || s=="y");
+				}
+				if(line.substr(0, line.find('=')).find("Unit Size")!=std::string::npos){
+					if(!(line.substr(line.find('=')+1).empty()))
+						pooledP.unitSize=std::stoi(line.substr(line.find('=')+1));
+				}
+				if(line.substr(0, line.find('=')).find("Min Pairs Single")!=std::string::npos){
+					if(!(line.substr(line.find('=')+1).empty()))
+						pooledP.minPairsSingle=std::stoi(line.substr(line.find('=')+1));
+				}
+				if(line.substr(0, line.find('=')).find("Min Pairs Pooled")!=std::string::npos){
+					if(!(line.substr(line.find('=')+1).empty()))
+						pooledP.minPairsPooled=std::stoi(line.substr(line.find('=')+1));
+				}
+				if(line.substr(0, line.find('=')).find("Min Pooled Pairs")!=std::string::npos){ // older key: one value for every condition
+					if(!(line.substr(line.find('=')+1).empty())){
+						pooledP.minPairsSingle=pooledP.minPairsPooled=std::stoi(line.substr(line.find('=')+1));
+						log<<"##Warning## : Min Pooled Pairs is replaced by Min Pairs Single and Min Pairs Pooled; its value is used for both."<<std::endl;
+					}
+				}
+				if(line.substr(0, line.find('=')).find("Max Pooled Distance")!=std::string::npos){
+					if(!(line.substr(line.find('=')+1).empty()))
+						pooledP.maxDistance=std::stoi(line.substr(line.find('=')+1));
+				}
+				if(line.substr(0, line.find('=')).find("Pooled Null")!=std::string::npos){
+					std::string s=line.substr(line.find('=')+1);
+					s.erase(std::remove_if(begin(s), end(s), [l](char ch) { return std::isspace(ch, l); }), end(s));
+					if(s=="Distance" || s=="Global" || s=="Both")
+						pooledP.nullMode=s;
+					else if(!s.empty()){
+						log<<"!!Error!! : Pooled Null must be Distance, Global or Both (given: "<< s <<")"<<std::endl;
+						emptyErrFlag = true;
+					}
+				}
+				if(line.substr(0, line.find('=')).find("Pooled p threshold")!=std::string::npos){
+					if(!(line.substr(line.find('=')+1).empty()))
+						pooledP.callP=std::stod(line.substr(line.find('=')+1));
+				}
+				if(line.substr(0, line.find('=')).find("Min NC Null Size")!=std::string::npos){
+					if(!(line.substr(line.find('=')+1).empty()))
+						pooledP.minNullSize=std::stol(line.substr(line.find('=')+1));
+				}
+				if(line.substr(0, line.find('=')).find("Pooled Background")!=std::string::npos){
+					std::string s=line.substr(line.find('=')+1);
+					s.erase(std::remove_if(begin(s), end(s), [l](char ch) { return std::isspace(ch, l); }), end(s));
+					if(s=="Promoter" || s=="NC")
+						pooledP.backgroundSource=s;
+					else if(!s.empty()){
+						log<<"!!Error!! : Pooled Background must be Promoter or NC (given: "<< s <<")"<<std::endl;
+						emptyErrFlag = true;
+					}
+				}
+				if(line.substr(0, line.find('=')).find("Condition")!=std::string::npos){ // Condition=name:exp1,exp2
+					std::string s=line.substr(line.find('=')+1);
+					s.erase(std::remove_if(begin(s), end(s), [l](char ch) { return std::isspace(ch, l); }), end(s));
+					std::vector< std::string > parts; { std::stringstream sp(s); std::string x; while(std::getline(sp, x, ':')) parts.push_back(x); }
+					bool okc = (parts.size() == 2 || parts.size() == 3) && !parts[0].empty() && !parts[1].empty();
+					if(okc && parts.size() == 3){ try{ pooledP.conditionMinPairs[parts[0]] = std::stoi(parts[2]); } catch(...){ okc = false; } }
+					if(!okc){
+						log<<"!!Error!! : Condition must look like name:exp1,exp2 or name:exp1,exp2:minPairs (given: "<< s <<")"<<std::endl;
+						emptyErrFlag = true;
+					}
+					else{
+						std::vector< std::string > ex; std::stringstream ss(parts[1]); std::string e;
+						while(std::getline(ss, e, ',')) if(!e.empty()) ex.push_back(e);
+						pooledP.conditions.push_back(std::make_pair(parts[0], ex));
+					}
 				}
 				if(line.substr(0, line.find('=')).find("Read Length")!=std::string::npos){
 					if(!(line.substr(line.find('=')+1).empty()))
@@ -244,6 +332,19 @@ int HiCapTools::ProxDetectMain(std::string whichchr, std::string statsOption, st
 	log << std::setw(35)<<std::left<<"Min Number of Supporting Pairs" << MinNumberofSupportingPairs << std::endl;
 	log << std::setw(35)<<"Min Junction Distance" << MinimumJunctionDistance << std::endl;
 	log << std::setw(35)<<"Padding around Probes" << padding << std::endl;
+	log << std::setw(35)<<"P-value Method" << PValueMethod << std::endl;
+	log << std::setw(35)<<"Pooled Calling" << (PooledCalling ? "Yes" : "No") << std::endl;
+	if(PooledCalling){
+		log << std::setw(35)<<"Unit Size (fragments)" << pooledP.unitSize << std::endl;
+		log << std::setw(35)<<"Min Pairs Single" << pooledP.minPairsSingle << std::endl;
+		log << std::setw(35)<<"Min Pairs Pooled" << pooledP.minPairsPooled << std::endl;
+		log << std::setw(35)<<"Max Pooled Distance" << pooledP.maxDistance << std::endl;
+		log << std::setw(35)<<"Pooled Background" << pooledP.backgroundSource << std::endl;
+		log << std::setw(35)<<"Pooled Null" << pooledP.nullMode << std::endl;
+		log << std::setw(35)<<"Min NC Null Size" << pooledP.minNullSize << std::endl;
+		log << std::setw(35)<<"Pooled p threshold" << pooledP.callP << std::endl;
+		for(auto& c : pooledP.conditions){ log << std::setw(35)<<"Condition" << c.first << ":"; for(auto& e : c.second) log << " " << e; if(pooledP.conditionMinPairs.count(c.first)) log << " (min pairs " << pooledP.conditionMinPairs[c.first] << ")"; log << std::endl; }
+	}
 	log << std::setw(35)<<"Calculate p values" ;
 	if(CALCULATE_P_VALUES)
 		log<< "Yes" << std::endl;
@@ -531,7 +632,7 @@ int HiCapTools::ProxDetectMain(std::string whichchr, std::string statsOption, st
     
     ProcessBAM bamfile(log);
     //-------------------------------------------------------------------------------------
-	    DetectInteractions Interactions(log, MinNumberofSupportingPairs, CALCULATE_P_VALUES, MinimumJunctionDistance, BlacklistFileName);
+	    DetectInteractions Interactions(log, MinNumberofSupportingPairs, CALCULATE_P_VALUES, MinimumJunctionDistance, BlacklistFileName, PValueMethod);
    //-------------------------------------------------------------------------------------
     
     std::string BAMFILENAME, ExperimentName;
@@ -656,6 +757,16 @@ int HiCapTools::ProxDetectMain(std::string whichchr, std::string statsOption, st
 			if(GenerateIntegratedInteractions){
 				Interactions.PrintIntegratedInteractions(BaseFileName, NOFEXPERIMENTS, ExperimentNames, whichchr, reFileInfo);
 				Interactions.PrintIntegratedInteractions_NegCtrls(BaseFileName, NOFEXPERIMENTS, ExperimentNames, reFileInfo);
+			}
+		}
+		if(PooledCalling && interactiontype!="Neg"){
+			if(!CALCULATE_P_VALUES)
+				log<<"##Warning## : Pooled Calling needs Calculate p_values = Yes (negative controls); skipped."<<std::endl;
+			else{
+				pooledP.minDistance = MinimumJunctionDistance; pooledP.binSize = BinSize; pooledP.windowSize = WindowSize;
+				pooledP.digestFile = DigestedGenomeFileName; pooledP.blacklistFile = BlacklistFileName;
+				PooledCaller pooled(log, pooledP);
+				pooled.Run(ExperimentNames, BaseFileName, whichchr, reFileInfo);
 			}
 		}
 		log<<"Printing Background Values!!"<<std::endl;

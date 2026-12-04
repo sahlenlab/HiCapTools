@@ -361,7 +361,7 @@ Pooled calling is an additional probe-distal caller in `ProximityDetector`. It i
 
 #### Example
 
-Two cell stages with two replicates each, called both pooled per stage and per single replicate. In `configFile.txt`:
+Two cell stages with two replicates each, called both pooled per stage and per single replicate. Complete example files for this set-up are in `bin/config/`: [`configFile_pooled_example.txt`](bin/config/configFile_pooled_example.txt) and [`ExperimentFile_pooled_example.txt`](bin/config/ExperimentFile_pooled_example.txt). Copy them and fill in your own paths and experiment names. The pooled settings in the config are:
 
 ```
 Calculate p_values=Yes
@@ -379,10 +379,11 @@ Condition=NSC.rep1:NSC.rep1
 Condition=NSC.rep2:NSC.rep2
 ```
 
-The names after the colon must match the Experiment Name fields in `ExperimentFile.txt`. Then run all chromosomes at once:
+The names after the colon must match the Experiment Name fields in the experiment file. Then run all chromosomes at once from the `bin` folder (paths in the config files, such as `config/ExperimentFile_pooled_example.txt`, are relative to the folder HiCapTools is run from):
 
 ```bash
-./bin/HiCapTools ProximityDetector -m PrintProximities -p NonNeg -c chrAll -config configFile.txt
+cd bin
+./HiCapTools ProximityDetector -m PrintProximities -p NonNeg -c chrAll -config config/configFile_pooled_example.txt
 ```
 
 #### Running per chromosome on a cluster
@@ -390,13 +391,13 @@ The names after the colon must match the Experiment Name fields in `ExperimentFi
 For large data sets, run one job per chromosome, each with all samples (so every contact seen in any sample is reported for all samples):
 
 ```bash
-./bin/HiCapTools ProximityDetector -m PrintProximities -p NonNeg -c chr1 -config configFile.txt
+./HiCapTools ProximityDetector -m PrintProximities -p NonNeg -c chr1 -config config/configFile_pooled_example.txt
 ```
 
 Each per-chromosome job builds its background from the promoters of that chromosome only, so its Pooled files are provisional. When all jobs have finished, merge them:
 
 ```bash
-python3 scripts/merge_pooled.py -config configFile.txt -o <output prefix> <folder with the per-chromosome outputs>
+python3 ../scripts/merge_pooled.py -config config/configFile_pooled_example.txt -o <output prefix> <folder with the per-chromosome outputs>
 ```
 
 This re-scores every chromosome against the genome-wide background (giving the same result as a `-c chrAll` run) and also concatenates the standard Probe_Distal, Probe_Probe and AllInteractions files into genome-wide files, in digest-file order. Add `--pooled-only` to skip the standard files. The script needs Python 3 with numpy and pandas.

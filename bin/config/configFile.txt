@@ -31,6 +31,12 @@ Bin Size for Probe-Probe=20000
 /--The window size for Probe-Probe interactions over which the rolling mean and standard deviation is calculated for smoothing. Enter in format N where N is an integer. Default is 3--/
 Window Size for Probe-Probe=3
 
+/--Optional BED file of regions to exclude. An interaction is left out of the proximity outputs when either anchor overlaps a region in this file. Leave empty for no filtering--/
+Blacklist File=
+
+/--Also write a file combining probe-distal and probe-probe interactions (AllInteractions). Enter Yes or No. Default is No--/
+Generate Integrated Interactions=No
+
 /--How p values are computed against the negative control probes. Normal: 1 - Phi((count - NC mean) / NC SD) (original). EmpiricalNC: share of negative-control contacts at the same distance (pooled over the smoothing window) with at least this count. Default is Normal--/
 PValueMethod=Normal
 

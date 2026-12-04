@@ -30,6 +30,7 @@
 
 #include "Features.h"
 #include "Data_Structures.h"
+#include "ParseCoordinate.h"
 #include <map>
 #include <fstream>
 #include <algorithm>
@@ -74,21 +75,21 @@ void FeatureClass::GetTrFeats(std::stringstream &trx, temppars &tpars, std::stri
 	if(option=="transcript"){
 		tpars.FeatureType = 1;
 		if(tpars.strand=="+"){
-			tpars.start=std::stoi(start);
-			tpars.end=std::stoi(end);
+			tpars.start=ParseCoordinate(start, "transcript or SNV list file");
+			tpars.end=ParseCoordinate(end, "transcript or SNV list file");
 			tpars.probe_id=tpars.tr_id+"."+start;
 		}
 		else{
-			tpars.start=std::stoi(end);
-			tpars.end=std::stoi(start);
+			tpars.start=ParseCoordinate(end, "transcript or SNV list file");
+			tpars.end=ParseCoordinate(start, "transcript or SNV list file");
 			tpars.probe_id=tpars.tr_id+"."+end;
 		}
     }
     
     if(option=="SNV") {
 		tpars.FeatureType = 2;
-		tpars.start=std::stoi(start);
-		tpars.end=std::stoi(end);
+		tpars.start=ParseCoordinate(start, "transcript or SNV list file");
+		tpars.end=ParseCoordinate(end, "transcript or SNV list file");
 		tpars.strand="+";
 		tpars.probe_id=tpars.name+"."+start;
 		tpars.tr_id = desc;
@@ -96,8 +97,8 @@ void FeatureClass::GetTrFeats(std::stringstream &trx, temppars &tpars, std::stri
 	
 	if(option=="neg_ctrl"){
 		tpars.FeatureType = 3;
-		tpars.start=std::stoi(start);
-		tpars.end=std::stoi(end);
+		tpars.start=ParseCoordinate(start, "transcript or SNV list file");
+		tpars.end=ParseCoordinate(end, "transcript or SNV list file");
 		tpars.strand="+";
 		tpars.tr_id=tpars.name;
 		tpars.probe_id=tpars.tr_id+"."+start;

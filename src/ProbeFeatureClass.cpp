@@ -29,6 +29,7 @@
 //
 
 #include "ProbeFeatureClass.h"
+#include "ParseCoordinate.h"
 #include <iostream>
 #include <sstream>
 #include <fstream>
@@ -89,13 +90,13 @@ void ProbeFeatureClass::GetTrFeats(std::stringstream &trx, temppars &tpars, std:
 		getline(trx,field,'\t'); //exonFrames
     
 		if(tpars.strand=="+"){
-			tpars.start=std::stoi(start);
-			tpars.end=std::stoi(end);
+			tpars.start=ParseCoordinate(start, "transcript or SNV list file");
+			tpars.end=ParseCoordinate(end, "transcript or SNV list file");
 			tpars.probe_id=tpars.tr_id+"."+start;
 		}
 		else{
-			tpars.start=std::stoi(end);
-			tpars.end=std::stoi(start);
+			tpars.start=ParseCoordinate(end, "transcript or SNV list file");
+			tpars.end=ParseCoordinate(start, "transcript or SNV list file");
 			tpars.probe_id=tpars.tr_id+"."+end;
 		}
 		tpars.FeatureType = 1;
@@ -103,8 +104,8 @@ void ProbeFeatureClass::GetTrFeats(std::stringstream &trx, temppars &tpars, std:
     /***
 	if(option=="SNV"){
 	   
-		tpars.start=std::stoi(start);
-		tpars.end=std::stoi(end);
+		tpars.start=ParseCoordinate(start, "transcript or SNV list file");
+		tpars.end=ParseCoordinate(end, "transcript or SNV list file");
 		tpars.strand="+";
 	   
 		getline(trx,tpars.name,'\t');
@@ -128,21 +129,21 @@ void ProbeFeatureClass::GetTrFeats(std::stringstream &trx, temppars &tpars, std:
 		if(option=="transcript-No"){
 			tpars.FeatureType = 1;
 			if(tpars.strand=="+"){
-				tpars.start=std::stoi(start);
-				tpars.end=std::stoi(end);
+				tpars.start=ParseCoordinate(start, "transcript or SNV list file");
+				tpars.end=ParseCoordinate(end, "transcript or SNV list file");
 				tpars.probe_id=tpars.tr_id+"."+start;
 			}
 			else{
-				tpars.start=std::stoi(end);
-				tpars.end=std::stoi(start);
+				tpars.start=ParseCoordinate(end, "transcript or SNV list file");
+				tpars.end=ParseCoordinate(start, "transcript or SNV list file");
 				tpars.probe_id=tpars.tr_id+"."+end;
 			}
 		}
    
 		if(option=="SNV") {
 			tpars.FeatureType = 2;
-			tpars.start=std::stoi(start);
-			tpars.end=std::stoi(end);
+			tpars.start=ParseCoordinate(start, "transcript or SNV list file");
+			tpars.end=ParseCoordinate(end, "transcript or SNV list file");
 			tpars.strand="+";
 			tpars.probe_id=tpars.name+"."+start;
 			tpars.tr_id = field;

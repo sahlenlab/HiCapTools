@@ -145,6 +145,8 @@ struct BG_signals{
 	std::map< int, double > stdev;
     std::map< int, double > smoothed_stdev;
     std::map< int, int > samplesize;
+	std::map< int, std::map< int, long > > hist; // EmpiricalNC: bin -> count -> number of non-zero NC entries
+	std::map< int, std::vector< long > > tail;   // EmpiricalNC: bin -> pooled tail counts (see EmpiricalPval.h)
 	
 	double a; 
 	double b; 

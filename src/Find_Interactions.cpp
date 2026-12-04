@@ -29,6 +29,7 @@
 //
 
 #include "Find_Interactions.h"
+#include "EmpiricalPval.h"
 #include "Global.h"
 #include <fstream>
 #include <sstream>
@@ -323,7 +324,7 @@ void DetectInteractions::CalculatePvalAndPrintInteractionsProbeDistal(ProbeSet& 
 							it->second.p_val.push_back(1.0);
 								
 						else{
-							double t= 1.0 - alglib::normaldistribution(( it->second.paircount[e] - background[e].bglevels.smoothed[bin]) / background[e].bglevels.smoothed_stdev[bin]); 
+							double t = (PValueMethod == "EmpiricalNC") ? EmpNC::Pval(background[e].bglevels.tail, bin, (int)(it->second.paircount[e])) : 1.0 - alglib::normaldistribution((it->second.paircount[e] - background[e].bglevels.smoothed[bin]) / background[e].bglevels.smoothed_stdev[bin]); 
 							it->second.p_val.push_back(t);
 						}
 				   }
@@ -638,7 +639,7 @@ void DetectInteractions::CalculatePvalAndPrintInteractionsProbeProbe(ProbeSet& p
 							outf3 << "1.0"; 
 						
 						else{
-							double t= 1.0 - alglib::normaldistribution(( itff->signal[e] - background[e].bglevelsProbeProbe.smoothed[bin]) / background[e].bglevelsProbeProbe.smoothed_stdev[bin]);
+							double t = (PValueMethod == "EmpiricalNC") ? EmpNC::Pval(background[e].bglevelsProbeProbe.tail, bin, (int)(itff->signal[e])) : 1.0 - alglib::normaldistribution((itff->signal[e] - background[e].bglevelsProbeProbe.smoothed[bin]) / background[e].bglevelsProbeProbe.smoothed_stdev[bin]);
 							outf3 << t ;
 						}
 					}
@@ -855,7 +856,7 @@ void DetectInteractions::CalculatePvalAndPrintInteractionsProbeDistal_NegCtrls(P
 							if (background[e].bglevels.smoothed[bin] == 0.0)
 								it->second.p_val.push_back(1.0);
 						    else{
-						         double t = 1.0 - alglib::normaldistribution(( it->second.paircount[e] - background[e].bglevels.smoothed[bin]) / background[e].bglevels.smoothed_stdev[bin]);
+						         double t = (PValueMethod == "EmpiricalNC") ? EmpNC::Pval(background[e].bglevels.tail, bin, (int)(it->second.paircount[e])) : 1.0 - alglib::normaldistribution((it->second.paircount[e] - background[e].bglevels.smoothed[bin]) / background[e].bglevels.smoothed_stdev[bin]);
 						         it->second.p_val.push_back(t); //z-score      
 							}
 							
@@ -1033,7 +1034,7 @@ void DetectInteractions::CalculatePvalAndPrintInteractionsProbeProbe_NegCtrls(Pr
 							outf4 << "1.0";
 							
 						else{
-							double t= 1.0 - alglib::normaldistribution(( itff->signal[e] - background[e].bglevelsProbeProbe.smoothed[bin]) / background[e].bglevelsProbeProbe.smoothed_stdev[bin]);
+							double t = (PValueMethod == "EmpiricalNC") ? EmpNC::Pval(background[e].bglevelsProbeProbe.tail, bin, (int)(itff->signal[e])) : 1.0 - alglib::normaldistribution((itff->signal[e] - background[e].bglevelsProbeProbe.smoothed[bin]) / background[e].bglevelsProbeProbe.smoothed_stdev[bin]);
 							outf4 << t ;
 						}
 					}
